@@ -1,0 +1,20 @@
+{
+  "buildCommand": "vite build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/meta/webhook", "destination": "/api/dm?route=webhook" },
+    { "source": "/api/dm/flows/:id", "destination": "/api/dm?route=flow&id=:id" },
+    { "source": "/api/dm/flows", "destination": "/api/dm?route=flows" },
+    { "source": "/api/dm/sends", "destination": "/api/dm?route=sends" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" }
+      ]
+    }
+  ]
+}
