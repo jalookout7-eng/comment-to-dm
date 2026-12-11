@@ -30,7 +30,7 @@ export const dmSends = sqliteTable('dm_sends', {
   platform: text('platform').notNull(),
   commentId: text('comment_id'), // 'tap:<message id>' for button-tap follow-ups
   recipientId: text('recipient_id').notNull(),
-  status: text('status').notNull(), // 'sent' | 'failed'
+  status: text('status').notNull(), // 'pending' | 'sent' | 'failed' (pending = claimed but the send never finished)
   error: text('error'),
   createdAt: text('created_at').notNull(),
 })

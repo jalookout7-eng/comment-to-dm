@@ -16,9 +16,9 @@ When someone comments a keyword (for example `GUIDE`) on your Instagram or Faceb
 | `META_GRAPH_VERSION` | Optional. Graph API version. Defaults to `v26.0`. | Leave empty unless you need another version. |
 | `TURSO_DATABASE_URL` | Where the flows are stored. A Turso database URL, or `file:local.db` for local testing. | Turso dashboard or `turso db show <name> --url`. |
 | `TURSO_AUTH_TOKEN` | Token for the Turso database. Not needed for a `file:` database. | `turso db tokens create <name>`. |
-| `ADMIN_PASSWORD` | The password for the dashboard page and its API. | You choose it. Make it long. |
+| `ADMIN_PASSWORD` | The password for the dashboard page and its API. | You choose it. Use a long random one (for example `openssl rand -base64 24`): the API has no rate limit, so a short password can be guessed. |
 
-For the step by step Meta setup (creating the app, linking the Instagram account, getting the token and IDs), see the QX Space free guide: Set up your Meta app for comment-to-DM.
+For the step by step Meta setup (creating the app, linking the Instagram account, getting the token and IDs), see the free guide "Set up your Meta app for comment-to-DM" in the QX Space community on Whop: https://whop.com/qx-space/ (join free, then open Free guides).
 
 All values go in a `.env` file for local use (copy `.env.example`) and in your hosting provider's environment variables for production. Never commit `.env`.
 
@@ -49,7 +49,7 @@ npm run migrate           # creates the tables (safe to run again)
 npx vercel dev            # serves the page and the /api routes
 ```
 
-Open the local URL it prints, enter `ADMIN_PASSWORD`, and create a flow. `npm run dev` (Vite alone) does not serve `/api`, so use `vercel dev`.
+Open the local URL it prints, enter `ADMIN_PASSWORD`, and create a flow. `npm run dev` is a shortcut for `vercel dev` and needs the Vercel CLI (`npx vercel` works without installing it).
 
 Meta can only call a public HTTPS URL, so to test the webhook from your machine you need a tunnel (for example ngrok or cloudflared) pointing at the local port. Deploying is usually simpler.
 
@@ -76,7 +76,9 @@ npm run build
 3. Verify token: the same value as `META_VERIFY_TOKEN`.
 4. Meta calls the URL with `hub.mode=subscribe`. The app answers with the challenge only if the token matches, otherwise 403.
 5. Subscribe to the `comments` field for Instagram and the `feed` field for the Page (the code reads Instagram `comments` changes and Page `feed` changes with `item=comment, verb=add`).
-6. To make buttons work, also subscribe to messaging events (`messages`) so taps reach the webhook.
+6. To make buttons work, also subscribe to `messages`, once for the Page (Facebook taps) and once for Instagram (Instagram taps).
+
+Permissions the Page token needs: `pages_messaging`, `pages_read_engagement`, `pages_manage_metadata`, `instagram_basic`, `instagram_manage_comments`, `instagram_manage_messages`, plus `pages_manage_engagement` for public replies on Facebook. If Facebook comments arrive but are ignored, check the webhook payload has `from`: Meta may leave out the commenter unless the app also has `pages_read_user_content`.
 
 ## Test it
 
@@ -86,7 +88,9 @@ npm run build
 
 ## Limits
 
-- The code comments note that Meta allows one private reply per comment, within 7 days of the comment. A send that Meta refuses shows up as failed with Meta's error.
+- Webhook work runs before the app answers Meta. Fine for normal accounts; a very large batch could be slow enough for Meta to retry. Retries never send a DM twice, but a send that was cut off mid-way shows as `pending` and is not retried automatically.
+
+- Meta allows one private reply per comment, within 7 days of the comment. A send that Meta refuses shows up as failed with Meta's error.
 - Button follow-ups are sent as normal messages, which rely on the 24 hour window that opens when the person taps.
 - Button labels are cut to 20 characters (Meta's limit for quick reply titles).
 - Your Meta app needs to pass Meta's app review and be switched to live before it works for the public. Until then, test with accounts that have a role on the app.

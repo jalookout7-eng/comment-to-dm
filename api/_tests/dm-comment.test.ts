@@ -62,6 +62,8 @@ beforeEach(async () => {
   }))
 })
 
+const sendRows = () => (h.db as ReturnType<typeof drizzle>).select().from(schema.dmSends)
+
 describe('comment to DM', () => {
   it('sends a private reply with buttons, then the public reply, on an Instagram comment', async () => {
     const res = await igComment('c1', 'Send me the guide please!')
@@ -76,6 +78,7 @@ describe('comment to DM', () => {
       },
       { url: 'https://graph.facebook.com/v26.0/c1/replies', body: { message: 'Check your DMs' } },
     ])
+    expect(await sendRows()).toMatchObject([{ status: 'sent' }])
   })
 
   it('uses /comments for the public reply on Facebook and ignores non-add events', async () => {
@@ -122,6 +125,11 @@ describe('comment to DM', () => {
 })
 
 describe('button tap', () => {
+  it('skips a tap with no message id, since a retry could not be told apart', async () => {
+    await webhook('instagram', { messaging: [{ sender: { id: 'u1' }, message: { text: 'x', quick_reply: { payload: 'dmstep:s1b' } } }] })
+    expect(sent).toEqual([])
+  })
+
   it('sends the follow-up once, and ignores unknown payloads', async () => {
     await tap('u1', 'dmstep:s1b')
     await tap('u1', 'dmstep:s1b') // retry of the same message id

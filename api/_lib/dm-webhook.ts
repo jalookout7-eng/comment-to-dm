@@ -128,7 +128,7 @@ async function handleChange(platform: Platform, change: Change): Promise<void> {
       platform,
       commentId,
       recipientId: v.from.id,
-      status: 'sent',
+      status: 'pending',
       createdAt: new Date().toISOString(),
     })
     .onConflictDoNothing()
@@ -137,6 +137,7 @@ async function handleChange(platform: Platform, change: Change): Promise<void> {
 
   try {
     await sendPrivateReply(commentId, root.text, buttonsFor(steps, root.id))
+    await db.update(dmSends).set({ status: 'sent' }).where(eq(dmSends.id, claimed[0].id))
   } catch (err) {
     await db
       .update(dmSends)
@@ -195,6 +196,8 @@ async function handleMessaging(platform: Platform, m: Messaging): Promise<void> 
     .where(and(eq(dmFlows.id, step.flowId), eq(dmFlows.active, true)))
   if (!flow) return
 
+  // Without a message id we can't tell a Meta retry from a new tap, so skip rather than risk a double send.
+  if (!m.message?.mid) return
   const claimed = await db
     .insert(dmSends)
     .values({
@@ -202,9 +205,9 @@ async function handleMessaging(platform: Platform, m: Messaging): Promise<void> 
       flowId: flow.id,
       stepId: step.id,
       platform,
-      commentId: m.message?.mid ? `tap:${m.message.mid}` : null,
+      commentId: `tap:${m.message.mid}`,
       recipientId: m.sender.id,
-      status: 'sent',
+      status: 'pending',
       createdAt: new Date().toISOString(),
     })
     .onConflictDoNothing()
@@ -218,6 +221,7 @@ async function handleMessaging(platform: Platform, m: Messaging): Promise<void> 
     .orderBy(asc(dmSteps.position))
   try {
     await sendMessage(m.sender.id, step.text, buttonsFor(steps, step.id))
+    await db.update(dmSends).set({ status: 'sent' }).where(eq(dmSends.id, claimed[0].id))
   } catch (err) {
     await db
       .update(dmSends)

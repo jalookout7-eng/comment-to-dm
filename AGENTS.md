@@ -4,7 +4,7 @@ You are setting up this comment-to-DM app for your user. Work through these step
 
 ## 1. Collect the values
 
-Ask the user for each value below, one at a time. Explain in one sentence what it is. If they do not have it, point them to the QX Space free guide: Set up your Meta app for comment-to-DM, and wait.
+Ask the user for each value below, one at a time. Explain in one sentence what it is. If they do not have it, point them to the free guide "Set up your Meta app for comment-to-DM" in the QX Space community on Whop (https://whop.com/qx-space/, free to join, under Free guides), and wait.
 
 1. `META_APP_SECRET`
 2. `META_PAGE_TOKEN`
@@ -58,7 +58,7 @@ Tell the user to open their Meta app's Webhooks settings and enter:
 - Callback URL: `https://<production-domain>/api/meta/webhook`
 - Verify token: the `META_VERIFY_TOKEN` value
 
-Then subscribe to `comments` (Instagram), `feed` (Page) and `messages` (for button taps). You can check the handshake yourself:
+Then subscribe to `comments` (Instagram), `feed` (Page) and `messages` for both the Page and Instagram (button taps). You can check the handshake yourself:
 
 ```sh
 curl "https://<production-domain>/api/meta/webhook?hub.mode=subscribe&hub.verify_token=<META_VERIFY_TOKEN>&hub.challenge=ok"
